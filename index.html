@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>TradeLux Tracker — Private</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#071018; --card:#0f1418; --muted:#9aa0a6; --gold:#D4B76B; --glass:rgba(255,255,255,0.03);
+    --success:#38c172; --danger:#ff6b6b;
+    --fw-sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:var(--fw-sans);
+    background:
+      radial-gradient(800px 600px at 10% 10%, rgba(212,183,107,0.03), transparent),
+      linear-gradient(180deg,var(--bg) 0%, #0b1114 100%);
+    color: #eaf0f6;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+  }
+
+  .wrap{max-width:1180px;margin:28px auto;padding:22px;display:flex;flex-direction:column;gap:18px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;gap:12px;align-items:center}
+  .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,rgba(212,183,107,0.16),transparent);display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--gold)}
+  .title{font-size:20px;font-weight:800}
+  .subtitle{font-size:12px;color:var(--muted)}
+
+  nav{display:flex;gap:8px}
+  .tab{padding:8px 12px;border-radius:10px;color:var(--muted);cursor:pointer;font-weight:700}
+  .tab.active{color:var(--gold);background:linear-gradient(90deg, rgba(212,183,107,0.06), transparent);box-shadow:0 6px 20px rgba(2,6,10,0.6)}
+
+  .grid{display:grid;grid-template-columns:1fr 380px;gap:18px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:16px;border-radius:14px;border:1px solid rgba(255,255,255,0.03);box-shadow:0 8px 30px rgba(2,6,10,0.6)}
+  .balance{font-size:40px;font-weight:900}
+  .muted{color:var(--muted)}
+  .small{font-size:13px;color:var(--muted)}
+
+  .kpis{display:flex;gap:12px;margin-top:10px}
+  .kpi{flex:1;padding:10px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);text-align:center}
+  .kpi .label{font-size:12px;color:var(--muted)}
+  .kpi .value{font-weight:800;margin-top:6px;color:var(--gold)}
+
+  /* trade logger */
+  .trade-form{display:grid;grid-template-columns:1fr 120px 90px;gap:10px;margin-top:14px;align-items:center}
+  input[type=number], input[type=text], select{padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;font-weight:700}
+  .btn{padding:10px 12px;border-radius:10px;border:0;font-weight:800;cursor:pointer}
+  .btn.primary{background:linear-gradient(90deg,var(--gold), #c9a84a);color:#071014}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+
+  .trades{margin-top:12px;display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto;padding-right:6px}
+  .trade-row{display:flex;justify-content:space-between;padding:10px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);align-items:center;cursor:pointer;transition:transform .12s ease}
+  .trade-row:active{transform:translateY(1px)}
+  .trade-row.win{border-left:4px solid var(--success)}
+  .trade-row.loss{border-left:4px solid var(--danger)}
+  .trade-row .meta{color:var(--muted);font-size:12px}
+
+  /* calendar */
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:12px}
+  .cal-day{padding:10px;border-radius:10px;text-align:center;color:var(--muted);min-height:72px;background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);border:1px solid rgba(255,255,255,0.02);cursor:pointer;transition:transform .12s ease}
+  .cal-day:hover{transform:translateY(-4px)}
+  .cal-day .daynum{font-weight:800}
+  .cal-day .sum{margin-top:8px;font-weight:800}
+
+  /* right column */
+  aside .card + .card{margin-top:12px}
+  .controls{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+
+  .file-input{display:none}
+
+  footer{margin-top:6px;text-align:center;color:var(--muted);font-size:13px}
+
+  /* responsive */
+  @media (max-width:980px){
+    .grid{grid-template-columns:1fr}
+    .logo{width:48px;height:48px}
+    .balance{font-size:32px}
+  }
+
+  /* tiny transitions */
+  .fadeIn{animation:fadeIn .28s ease both}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">TL</div>
+        <div>
+          <div class="title">TradeLux Tracker</div>
+          <div class="subtitle">Private • Local only • Your trading cockpit</div>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px">
+        <nav id="nav">
+          <span class="tab active" data-view="dashboard">Dashboard</span>
+          <span class="tab" data-view="logger">Logger</span>
+          <span class="tab" data-view="calendar">Calendar</span>
+          <span class="tab" data-view="settings">Settings</span>
+        </nav>
+      </div>
+    </header>
+
+    <main class="grid">
+      <section>
+        <!-- Dashboard view -->
+        <div id="dashboard" class="card view fadeIn">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+            <div>
+              <div class="small muted">Current Balance</div>
+              <div class="balance" id="balance">$0.00</div>
+              <div class="small muted" style="margin-top:6px">Starting: <span id="startingDisplay">$0.00</span></div>
+            </div>
+
+            <div style="width:420px">
+              <svg id="spark" width="100%" height="96" viewBox="0 0 420 96" preserveAspectRatio="none"></svg>
+            </div>
+          </div>
+
+          <div class="kpis">
+            <div class="kpi">
+              <div class="label">Weekly Profit</div>
+              <div class="value" id="weeklyProfit">$0.00</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Total Trades</div>
+              <div class="value" id="totalTrades">0</div>
+            </div>
+            <div class="kpi">
+              <div class="label">Win Rate</div>
+              <div class="value" id="winRate">0%</div>
+            </div>
+          </div>
+
+          <div class="trades" id="tradesList" style="margin-top:12px;"></div>
+
+          <div style="display:flex;gap:10px;margin-top:12px;align-items:center">
+            <button class="btn ghost" id="exportBtn">Export JSON</button>
+            <label class="btn ghost" style="cursor:pointer">
+              Import
+              <input id="importFile" class="file-input" type="file" accept="application/json">
+            </label>
+            <button class="btn ghost" id="resetBtn">Reset Data</button>
+          </div>
+        </div>
+
+        <!-- Logger view -->
+        <div id="logger" class="card view fadeIn" style="display:none; margin-top:16px;">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div style="font-size:18px;font-weight:800">Quick Trade Logger</div>
+              <div class="small muted">Log your trade instantly — hits balance & stats</div>
+            </div>
+            <div class="small muted">Tip: click a trade in the list to delete</div>
+          </div>
+
+          <div class="trade-form">
+            <select id="tradeType" aria-label="type">
+              <option value="win">Win (profit)</option>
+              <option value="loss">Loss (stake lost)</option>
+            </select>
+
+            <input id="tradeAmount" type="number" placeholder="Amount" min="0.01" step="0.01" />
+
+            <input id="tradeNote" type="text" placeholder="Note (optional)" />
+
+            <!-- buttons placed after inputs to maintain grid spacing -->
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:12px">
+            <button class="btn primary" id="addTradeBtn">Add Trade</button>
+            <button class="btn ghost" id="clearInputsBtn">Clear</button>
+          </div>
+
+          <div class="small muted" style="margin-top:10px">You can also add trades from the calendar or import backup JSON.</div>
+        </div>
+
+        <!-- Calendar view -->
+        <div id="calendar" class="card view fadeIn" style="display:none;margin-top:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div style="font-weight:800">Calendar</div>
+              <div class="small muted">Click a day to add a trade for that date</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <button class="btn ghost" id="prevMonth">◀</button>
+              <div class="small muted" id="monthLabel"></div>
+              <button class="btn ghost" id="nextMonth">▶</button>
+            </div>
+          </div>
+
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+
+        <!-- Settings -->
+        <div id="settings" class="card view fadeIn" style="display:none;margin-top:16px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div style="font-weight:800">Settings</div>
+              <div class="small muted">Control starting balance, payout, and theme</div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+            <input id="startingInput" type="number" placeholder="Starting balance" min="0" step="0.01" style="flex:1" />
+            <input id="payoutInput" type="number" placeholder="Payout % (default 100)" min="10" max="200" step="1" style="width:160px" />
+            <button class="btn primary" id="saveSettingsBtn">Save</button>
+            <button class="btn ghost" id="themeToggle">Toggle Theme</button>
+          </div>
+        </div>
+      </section>
+
+      <aside>
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="small muted">Session</div>
+              <div style="font-weight:800;font-size:18px" id="sessionProfit">+$0.00</div>
+            </div>
+
+            <div style="text-align:right">
+              <div class="small muted">Best Day</div>
+              <div id="bestDay">-</div>
+            </div>
+          </div>
+
+          <div class="controls">
+            <div>
+              <div class="small muted">Starting balance</div>
+              <div id="startingBalanceView" style="font-weight:800">$0.00</div>
+            </div>
+
+            <div style="display:flex;gap:8px">
+              <input id="setStartValue" type="number" placeholder="Set start" min="0" step="0.01" style="flex:1;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit" />
+              <button class="btn primary" id="setStartBtn">Set</button>
+            </div>
+
+            <div style="display:flex;gap:8px">
+              <button class="btn ghost" id="undoBtn">Undo Last</button>
+              <button class="btn ghost" id="clearWeekBtn">Clear Week</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="small muted">Backup</div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn ghost" id="exportBtn2">Export</button>
+            <label class="btn ghost" style="cursor:pointer">Import
+              <input id="importFile2" class="file-input" type="file" accept="application/json" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="small muted">Quick Tips</div>
+          <ul style="margin:8px 0 0 18px;color:var(--muted);font-size:13px">
+            <li>Stop after 3 losses</li>
+            <li>Withdraw profits weekly</li>
+            <li>Export your data regularly</li>
+          </ul>
+        </div>
+      </aside>
+    </main>
+
+    <footer>Made with 💎 — local & private. Export backups to keep your data safe.</footer>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+  const STORAGE = 'tradelux:html:v1';
+
+  // app state
+  let state = {
+    settings: { startingBalance: 10, payoutPercent: 100, theme: 'dark' },
+    trades: [] // {id, dateISO, amount (positive for win, negative for loss), note, type}
+  };
+
+  // cached DOM
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+  // load/save
+  function load() {
+    const raw = localStorage.getItem(STORAGE);
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw);
+      if (parsed.settings) state.settings = parsed.settings;
+      if (Array.isArray(parsed.trades)) state.trades = parsed.trades;
+    } catch (e) {
+      console.warn('load failed', e);
+    }
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE, JSON.stringify(state)); } catch (e) { console.warn('save failed', e); }
+  }
+
+  // utilities
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+  function fmt(v) { const s = Math.abs(Number(v)).toFixed(2); return (v>=0?'+':'-') + '$' + s; }
+  function money(v) { return '$' + Number(v).toFixed(2); }
+
+  // calculations
+  function calc() {
+    const start = Number(state.settings.startingBalance) || 0;
+    let bal = start;
+    const series = [bal];
+    const byDay = {};
+    let wins = 0, losses = 0;
+    const sorted = state.trades.slice().sort((a,b)=> new Date(a.dateISO) - new Date(b.dateISO));
+    for (const t of sorted) {
+      bal += Number(t.amount) || 0;
+      series.push(Number(bal));
+      const day = (t.dateISO||'').slice(0,10);
+      if (day) byDay[day] = (byDay[day]||0) + Number(t.amount || 0);
+      if (t.type === 'win') wins++; else if (t.type === 'loss') losses++;
+    }
+    return { balance: bal, series, byDay, wins, losses };
+  }
+
+  // render sparkline
+  function drawSpark(series) {
+    const svg = $('#spark');
+    if(!svg) return;
+    const w = 420, h = 96;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    if (!series || series.length === 0) return;
+    const min = Math.min(...series), max = Math.max(...series);
+    const range = (max - min) || 1;
+    const step = w / (series.length - 1 || 1);
+    const points = series.map((v,i) => {
+      const x = i * step;
+      const y = h - ((v - min) / range) * h;
+      return `${x},${y}`;
+    }).join(' ');
+    const poly = document.createElementNS('http://www.w3.org/2000/svg','polyline');
+    poly.setAttribute('points', points);
+    poly.setAttribute('fill','none');
+    poly.setAttribute('stroke', getComputedStyle(document.documentElement).getPropertyValue('--gold') || '#D4B76B');
+    poly.setAttribute('stroke-width','2.5');
+    poly.setAttribute('stroke-linecap','round');
+    svg.appendChild(poly);
+  }
+
+  // populate trades list
+  function renderTrades() {
+    const list = $('#tradesList');
+    list.innerHTML = '';
+    const sorted = state.trades.slice().sort((a,b)=> new Date(b.dateISO) - new Date(a.dateISO));
+    for (const t of sorted) {
+      const row = document.createElement('div');
+      row.className = 'trade-row ' + (t.type === 'win' ? 'win' : 'loss');
+      row.innerHTML = `<div>
+          <div style="font-weight:800">${escapeHtml(t.note || 'trade')}</div>
+          <div class="meta">${new Date(t.dateISO).toLocaleString()}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-weight:900">${t.type === 'win' ? '+' : '-'}$${Math.abs(Number(t.amount||0)).toFixed(2)}</div>
+          <div class="meta">${t.type.toUpperCase()}</div>
+        </div>`;
+      row.addEventListener('click', () => {
+        if (confirm('Delete this trade?')) {
+          state.trades = state.trades.filter(x => x.id !== t.id);
+          renderAll();
+        }
+      });
+      list.appendChild(row);
+    }
+  }
+
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]; }); }
+
+  // calendar rendering
+  let calYear, calMonth;
+  function renderCalendar() {
+    const grid = $('#calGrid');
+    if (!grid) return;
+    const now = new Date();
+    if (typeof calYear === 'undefined') { calYear = now.getFullYear(); calMonth = now.getMonth(); }
+    const first = new Date(calYear, calMonth, 1);
+    const startWeekday = first.getDay();
+    const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+    $('#monthLabel').textContent = first.toLocaleString(undefined,{month:'long',year:'numeric'});
+    grid.innerHTML = '';
+
+    const headers = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+    for (const h of headers) {
+      const el = document.createElement('div'); el.className = 'small muted'; el.style.textAlign = 'center'; el.textContent = h;
+      grid.appendChild(el);
+    }
+    for (let i=0;i<startWeekday;i++) grid.appendChild(document.createElement('div'));
+
+    const stats = calc();
+    for (let d=1; d<=daysInMonth; d++) {
+      const iso = new Date(calYear, calMonth, d).toISOString().slice(0,10);
+      const sum = stats.byDay[iso] || 0;
+      const cell = document.createElement('div'); cell.className = 'cal-day';
+      cell.innerHTML = `<div class="daynum">${d}</div><div class="sum" style="color:${sum>=0? 'var(--success)': 'var(--danger)'}">${sum===0? '': (sum>0? '+':'-') + '$' + Math.abs(sum).toFixed(2)}</div>`;
+      cell.addEventListener('click', () => {
+        const raw = prompt('Add amount for ' + iso + ' (positive for win, negative for loss):', '0');
+        if (raw === null) return;
+        const amt = Number(raw);
+        if (isNaN(amt)) return alert('Invalid number');
+        const note = prompt('note (optional)', '') || '';
+        state.trades.push({ id: uid(), dateISO: iso + 'T12:00:00.000Z', amount: amt, note: note, type: amt >= 0 ? 'win' : 'loss' });
+        renderAll();
+      });
+      grid.appendChild(cell);
+    }
+  }
+
+  // main render
+  function renderAll() {
+    const stats = calc();
+    $('#balance').textContent = money(stats.balance);
+    $('#startingDisplay').textContent = money(Number(state.settings.startingBalance||0));
+    $('#startingBalanceView').textContent = money(Number(state.settings.startingBalance||0));
+    $('#totalTrades').textContent = state.trades.length;
+    const winRate = (stats.wins + stats.losses) === 0 ? 0 : Math.round(100 * stats.wins / (stats.wins + stats.losses));
+    $('#winRate').textContent = winRate + '%';
+
+    // weekly profit (last 7 days)
+    let weekly = 0; const now = new Date();
+    for (let i=0;i<7;i++){ const d=new Date(now); d.setDate(now.getDate()-i); const key=d.toISOString().slice(0,10); weekly += (stats.byDay[key]||0); }
+    $('#weeklyProfit').textContent = money(weekly);
+    $('#sessionProfit').textContent = (weekly>=0?'+':'-') + '$' + Math.abs(Number(weekly)).toFixed(2);
+
+    // best day
+    let best = null;
+    for (const k in stats.byDay){ if (best===null || stats.byDay[k] > stats.byDay[best]) best = k; }
+    $('#bestDay').textContent = best ? (best + ' (' + (stats.byDay[best]>=0?'+':'-') + '$' + Math.abs(stats.byDay[best]).toFixed(2) + ')') : '-';
+
+    renderTrades();
+    drawSpark(stats.series);
+    renderCalendar();
+    save();
+  }
+
+  // attach events
+  function attach() {
+    // tabs
+    $('#nav').addEventListener('click', (e) => {
+      const t = e.target.closest('.tab');
+      if (!t) return;
+      $$('.tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      $$('.view').forEach(v => v.style.display = 'none');
+      const id = t.dataset.view;
+      const el = document.getElementById(id);
+      if (el) el.style.display = 'block';
+    });
+
+    // add trade
+    $('#addTradeBtn').addEventListener('click', () => {
+      const type = $('#tradeType').value;
+      const amtRaw = $('#tradeAmount').value;
+      const amt = Number(amtRaw);
+      if (!amtRaw || isNaN(amt) || amt === 0) return alert('Enter valid amount');
+      const note = $('#tradeNote').value.trim();
+      const amount = type === 'win' ? Math.abs(amt) : -Math.abs(amt);
+      state.trades.push({ id: uid(), dateISO: new Date().toISOString(), amount: amount, note: note, type });
+      $('#tradeAmount').value = ''; $('#tradeNote').value = '';
+      renderAll();
+      // quick flash animation on trades list (first child)
+      const first = document.getElementById('tradesList').firstChild;
+      if (first) { first.style.transform = 'translateX(-6px)'; setTimeout(()=> first.style.transform = '', 180); }
+    });
+
+    $('#clearInputsBtn').addEventListener('click', ()=> { $('#tradeAmount').value=''; $('#tradeNote').value=''; });
+
+    // settings save
+    $('#saveSettingsBtn').addEventListener('click', () => {
+      const s = Number($('#startingInput').value);
+      const p = Number($('#payoutInput').value);
+      if (!isNaN(s)) state.settings.startingBalance = s;
+      if (!isNaN(p)) state.settings.payoutPercent = p;
+      alert('Settings saved');
+      renderAll();
+    });
+
+    $('#setStartBtn').addEventListener('click', () => {
+      const v = Number($('#setStartValue').value);
+      if (isNaN(v)) return alert('Enter valid number');
+      state.settings.startingBalance = v;
+      $('#setStartValue').value = '';
+      renderAll();
+    });
+
+    $('#undoBtn').addEventListener('click', () => {
+      if (state.trades.length === 0) return;
+      state.trades.pop();
+      renderAll();
+    });
+
+    $('#clearWeekBtn').addEventListener('click', () => {
+      if (!confirm('Clear trades from last 7 days?')) return;
+      const now = new Date(); const cutoff = new Date(now); cutoff.setDate(now.getDate() - 7);
+      state.trades = state.trades.filter(t => new Date(t.dateISO) < cutoff);
+      renderAll();
+    });
+
+    // export/import
+    function doExport() {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = 'tradelux-backup.json'; a.click(); URL.revokeObjectURL(url);
+      } catch(e) { alert('Export failed'); }
+    }
+    $('#exportBtn').addEventListener('click', doExport);
+    $('#exportBtn2').addEventListener('click', doExport);
+
+    $('#importFile').addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try { const json = JSON.parse(r.result); if (json.settings && Array.isArray(json.trades)) { state = json; renderAll(); alert('Import complete'); } else alert('Invalid file'); } catch(err) { alert('bad json'); }
+      };
+      r.readAsText(f);
+      e.target.value = '';
+    });
+    $('#importFile2').addEventListener('change', (e) => { $('#importFile').dispatchEvent(new Event('change')); });
+
+    // backup import (right col)
+    $('#importFile2').addEventListener('change', (e)=> {
+      const f = e.target.files && e.target.files[0]; if(!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try { const json = JSON.parse(r.result); if(json.settings && Array.isArray(json.trades)){ state = json; renderAll(); alert('Import complete'); } else alert('Invalid file'); } catch(err) { alert('bad json'); }
+      }; r.readAsText(f); e.target.value = '';
+    });
+
+    // reset data
+    $('#resetBtn').addEventListener('click', () => {
+      if (!confirm('Reset all data?')) return;
+      state.trades = []; state.settings = { startingBalance:10, payoutPercent:100, theme:'dark' };
+      renderAll();
+    });
+
+    // prev/next month
+    $('#prevMonth').addEventListener('click', () => { calMonth--; if (calMonth < 0) { calMonth = 11; calYear--; } renderCalendar(); });
+    $('#nextMonth').addEventListener('click', () => { calMonth++; if (calMonth > 11) { calMonth = 0; calYear++; } renderCalendar(); });
+
+    // theme toggle (simple)
+    $('#themeToggle').addEventListener('click', () => {
+      if (state.settings.theme === 'dark') {
+        state.settings.theme = 'light';
+        document.body.style.background = 'linear-gradient(180deg,#ffffff,#f6f7fb)';
+        document.body.style.color = '#071014';
+      } else {
+        state.settings.theme = 'dark';
+        document.body.style.background =
+          'radial-gradient(800px 600px at 10% 10%, rgba(212,183,107,0.03), transparent), linear-gradient(180deg,var(--bg) 0%, #0b1114 100%)';
+        document.body.style.color = '';
+      }
+      save();
+    });
+
+    // double-click balance to set starting balance
+    $('#balance').addEventListener('dblclick', () => {
+      const v = prompt('Set starting balance (does not remove trades):', state.settings.startingBalance);
+      if (v !== null && !isNaN(Number(v))) state.settings.startingBalance = Number(v);
+      renderAll();
+    });
+
+    // open logger by default if no trades
+    if (state.trades.length === 0) {
+      document.querySelector('[data-view=logger]').click();
+    }
+  }
+
+  // initial load
+  load();
+  attach();
+  renderAll();
+
+  // expose for console (debug)
+  window.TradeLux = {
+    state, renderAll, save, load
+  };
+})();
+</script>
+</body>
+</html>
